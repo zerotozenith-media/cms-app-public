@@ -22,7 +22,10 @@ export function Topbar({ pageTitle, onMenuClick, onLogout }: TopbarProps) {
             <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
         </button>
-        <div className="page-title">{pageTitle}</div>
+        {/* On a phone only the section shows, for example Weekly Review. */}
+        <div className="page-title">{pageTitle.includes(' · ')
+          ? <><span className="pt-group">{pageTitle.split(' · ')[0]} · </span>{pageTitle.split(' · ').slice(1).join(' · ')}</>
+          : pageTitle}</div>
       </div>
       <div className="right">
         <LocationPicker />

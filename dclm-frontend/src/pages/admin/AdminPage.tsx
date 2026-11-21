@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAdminUsers, useAdminLocations } from '../../api/admin';
 import { useMeetingTypes } from '../../api/attendance';
 import { useHouseholds } from '../../api/members';
@@ -13,9 +13,12 @@ import { FollowUpRulesTab } from './FollowUpRulesTab';
 import { SettingsTab } from './SettingsTab';
 
 type Tab = 'users' | 'meetings' | 'rules' | 'config' | 'bank' | 'audit' | 'alerts' | 'settings';
+const TABS: Tab[] = ['users', 'meetings', 'rules', 'config', 'bank', 'audit', 'alerts', 'settings'];
 
 export function AdminPage() {
-  const [tab, setTab] = useState<Tab>('users');
+  // The section comes from the Admin menu (20 November 2026).
+  const [params] = useSearchParams();
+  const tab = (TABS.includes(params.get('tab') as Tab) ? params.get('tab') : 'users') as Tab;
   const { data: users } = useAdminUsers();
   const { data: meetingTypes } = useMeetingTypes();
   const { data: households } = useHouseholds();
@@ -30,19 +33,7 @@ export function AdminPage() {
 
   return (
     <>
-      <StatRow stats={stats} loading={!users || !meetingTypes || !households || !locations} />
-      <div className="toolbar">
-        <div className="tabs">
-          <button className={`tab${tab === 'users' ? ' active' : ''}`} onClick={() => setTab('users')}>Users &amp; Roles</button>
-          <button className={`tab${tab === 'meetings' ? ' active' : ''}`} onClick={() => setTab('meetings')}>Meeting Types &amp; Households</button>
-          <button className={`tab${tab === 'rules' ? ' active' : ''}`} onClick={() => setTab('rules')}>Follow-up Rules</button>
-          <button className={`tab${tab === 'config' ? ' active' : ''}`} onClick={() => setTab('config')}>Config Lists</button>
-          <button className={`tab${tab === 'bank' ? ' active' : ''}`} onClick={() => setTab('bank')}>Message Bank</button>
-          <button className={`tab${tab === 'audit' ? ' active' : ''}`} onClick={() => setTab('audit')}>Audit Log</button>
-          <button className={`tab${tab === 'alerts' ? ' active' : ''}`} onClick={() => setTab('alerts')}>Alerts</button>
-          <button className={`tab${tab === 'settings' ? ' active' : ''}`} onClick={() => setTab('settings')}>Settings</button>
-        </div>
-      </div>
+      {tab === 'users' && <StatRow stats={stats} loading={!users || !meetingTypes || !households || !locations} />}
       {tab === 'users' && <UsersRolesTab />}
       {tab === 'meetings' && <MeetingTypesHouseholdsTab />}
       {tab === 'rules' && <FollowUpRulesTab />}

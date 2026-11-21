@@ -12,6 +12,9 @@ export interface AppSettings {
   receipt_flag_over: string;
   dashboard_opens_on: 'this_month' | 'this_quarter' | 'this_year' | 'last_year';
   two_step_remember_days: number;
+  // Weekly Review (20 November 2026): 0 Monday to 6 Sunday
+  weekly_review_day: number;
+  weekly_review_shepherds_see: 'yes' | 'no';
   two_step_roles: { id: number; name: string; two_step: 'required' | 'choose' | 'off' }[];
 }
 export type AppSettingsPatch = Partial<Omit<AppSettings, 'two_step_roles'>> & { two_step_roles?: Record<string, string> };

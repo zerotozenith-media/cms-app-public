@@ -15,7 +15,13 @@ DEFINITIONS = {
     "receipt_flag_over": ("25", "money", "Flag expenses with no receipt over"),
     "dashboard_opens_on": ("this_month", "period", "The dashboard opens on"),
     "two_step_remember_days": (30, "days", "Remember a device for"),
+    # Weekly Review (20 November 2026): the week shown runs up to this day
+    # (Monday 0 to Sunday 6), and whether shepherds see what was agreed.
+    "weekly_review_day": (4, "weekday", "Meeting day"),
+    "weekly_review_shepherds_see": ("yes", "yesno", "Shepherds see what was agreed"),
 }
+
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
 def clean(key, value):
@@ -60,6 +66,18 @@ def clean(key, value):
         if not 0 <= n <= 90:
             raise ValueError(f"{label}: type a number from 0 to 90.")
         return str(n)
+    if kind == "weekday":
+        try:
+            n = int(value)
+        except (TypeError, ValueError):
+            raise ValueError(f"{label}: choose a day of the week.")
+        if not 0 <= n <= 6:
+            raise ValueError(f"{label}: choose a day from Monday to Sunday.")
+        return str(n)
+    if kind == "yesno":
+        if value not in ("yes", "no", True, False):
+            raise ValueError(f"{label}: choose Yes or No.")
+        return "yes" if value in ("yes", True) else "no"
     raise ValueError(f"Unknown setting {key}.")
 
 
@@ -78,7 +96,7 @@ def get(key):
         v = clean(key, raw) if kind != "yearmonth" else str(raw)
     except ValueError:
         v = clean(key, default) if kind != "yearmonth" else default
-    if kind in ("month", "days"):
+    if kind in ("month", "days", "weekday"):
         return int(v)
     if kind == "money":
         return Decimal(v)

@@ -35,13 +35,17 @@ function bringFormIntoView(firstFieldId: string) {
   }, 50);
 }
 
+type FinanceTab = 'overview' | 'income' | 'expenses' | 'projects' | 'remittance' | 'monthend';
+const FINANCE_TABS: FinanceTab[] = ['overview', 'income', 'expenses', 'projects', 'remittance', 'monthend'];
+
 export function FinancePage() {
   // Remittance is a monthly act, not a property of each entry, so it
   // gets its own tab rather than a field on the giving form.
   // The tab is in the address, so a month-end alert opens the right one.
   const [params, setParams] = useSearchParams();
-  const tab = (['remittance', 'monthend'].includes(params.get('tab') ?? '') ? params.get('tab') : 'entries') as 'entries' | 'remittance' | 'monthend';
-  const setTab = (t: 'entries' | 'remittance' | 'monthend') => setParams(t === 'entries' ? {} : { tab: t });
+  // Each section is its own page from the Finance menu (20 November 2026),
+  // so Expenses is one press away instead of below the charts and forms.
+  const tab = (FINANCE_TABS.includes(params.get('tab') as FinanceTab) ? params.get('tab') : 'overview') as FinanceTab;
   const navigate = useNavigate();
   const { data: funds } = useFunds();
   const { data: methods } = usePaymentMethods();
@@ -223,69 +227,36 @@ export function FinancePage() {
   const givingTotalPages = givingList ? Math.max(1, Math.ceil(givingList.count / givingPageSize)) : 1;
   const expenseTotalPages = expenseList ? Math.max(1, Math.ceil(expenseList.count / expensePageSize)) : 1;
 
-  const tabs = (
-    <div className="toolbar">
-      <div className="tabs">
-        <button className={`tab${tab === 'entries' ? ' active' : ''}`}
-          onClick={() => setTab('entries')}>Giving and expenses</button>
-        <button className={`tab${tab === 'remittance' ? ' active' : ''}`}
-          onClick={() => setTab('remittance')}>Remittance</button>
-        <button className={`tab${tab === 'monthend' ? ' active' : ''}`}
-          onClick={() => setTab('monthend')}>Month-end balance</button>
+  const projectsCard = (
+      <div className="card section-gap">
+        <h3>Projects</h3>
+        {!projects && <Skeleton shape="rows" rows={3} />}
+        {projects && projects.length === 0 && <div className="empty">No projects yet. An Administrator adds them in Admin, Config Lists.</div>}
+        {(projects ?? []).map((p) => {
+          const pct = p.target_amount ? Math.min(100, Math.round((p.amount_raised / p.target_amount) * 100)) : 0;
+          return (
+            <div key={p.id} style={{ marginBottom: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                <b>{p.name}</b><span>{fmt(p.amount_raised)} of {fmt(p.target_amount)} ({pct}%)</span>
+              </div>
+              <div className="bar-track"><div className="bar-fill red" style={{ width: `${pct}%` }} /></div>
+            </div>
+          );
+        })}
       </div>
-    </div>
   );
 
-  if (tab === 'remittance') return <>{tabs}<RemittanceTab /></>;
-  if (tab === 'monthend') return <>{tabs}<MonthEndTab /></>;
+  if (tab === 'remittance') return <RemittanceTab />;
+  if (tab === 'monthend') return <MonthEndTab />;
 
-  return (
+  if (tab === 'income') return (
     <>
-      {tabs}
-      <StatRow stats={stats} loading={!summary} />
-
-      <div className="grid g2 section-gap">
-        <div className="card">
-          <h3>Income by fund</h3>
-          {!summary && <Skeleton shape="rows" rows={4} />}
-          {(summary?.income_by_fund ?? []).map((f) => (
-            <div key={f.fund} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--line)' }}>
-              <span>{f.fund}</span><b>{fmt(f.total)}</b>
-            </div>
-          ))}
-        </div>
-        <div className="card">
-          <h3>Expenses by category</h3>
-          {!summary ? <Skeleton shape="rows" rows={4} /> : (summary?.expenses_by_category ?? []).length ? summary!.expenses_by_category.map((c) => (
-            <div key={c.category} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--line)' }}>
-              <span>{c.category}</span><b>{fmt(c.total)}</b>
-            </div>
-          )) : <div className="empty">No expenses recorded.</div>}
-        </div>
-      </div>
-
-      {projects && projects.length > 0 && (
-        <div className="card section-gap">
-          <h3>Projects</h3>
-          {projects.map((p) => {
-            const pct = p.target_amount ? Math.min(100, Math.round((p.amount_raised / p.target_amount) * 100)) : 0;
-            return (
-              <div key={p.id} style={{ marginBottom: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <b>{p.name}</b><span>{fmt(p.amount_raised)} / {fmt(p.target_amount)}</span>
-                </div>
-                <div className="bar-track"><div className="bar-fill red" style={{ width: `${pct}%` }} /></div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {(canCreate || givingEditId || expenseEditId) && <div className="grid g2 section-gap">
+      <div className="grid fin-split">
+        {(canCreate || givingEditId) ? <>
         <div className={`card${givingEditId ? ' editing-card' : ''}`}>
           <h3>{givingEditId ? 'Edit giving entry' : 'Record giving'}{givingEditId ? <span className="editing-tag">Editing</span> : null}</h3>
           <form onSubmit={handleGivingSubmit}>
-            <div className="form-row">
+            <div className="form-row g3">
               <div className="field">
                 <label htmlFor="g-date">Date</label>
                 <input id="g-date" type="date" value={gDate}
@@ -331,51 +302,17 @@ export function FinancePage() {
             {gErr && <p className="form-error" role="alert" style={{ marginTop: 10 }}>{gErr}</p>}
           </form>
         </div>
-
-        <div className={`card${expenseEditId ? ' editing-card' : ''}`}>
-          <h3>{expenseEditId ? 'Edit expense entry' : 'Record expense'}{expenseEditId ? <span className="editing-tag">Editing</span> : null}</h3>
-          <form onSubmit={handleExpenseSubmit}>
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor="e-date">Date</label>
-                <input id="e-date" type="date" value={eDate}
-                  onChange={(e) => setEDate(e.target.value)} />
-                <div className="field-hint">The month it belongs to, not when you typed it in.</div>
-              </div>
-              <div className="field">
-                <label htmlFor="e-category">Category</label>
-                <select id="e-category" value={eCategory} onChange={(e) => setECategory(e.target.value)}>
-                  {(categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="e-amount">Amount (BHD)</label>
-                <input id="e-amount" type="number" step="0.001" min="0" value={eAmount} onChange={(e) => setEAmount(e.target.value)} required />
-              </div>
+        </> : null}
+        <div className="card">
+          <h3>Income by fund</h3>
+          {!summary && <Skeleton shape="rows" rows={4} />}
+          {(summary?.income_by_fund ?? []).map((f) => (
+            <div key={f.fund} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--line)' }}>
+              <span>{f.fund}</span><b>{fmt(f.total)}</b>
             </div>
-            <div className="field">
-              <label htmlFor="e-description">Description</label>
-              <input id="e-description" value={eDescription} onChange={(e) => setEDescription(e.target.value)} placeholder="Brief note" />
-            </div>
-            <div className="field">
-              <label htmlFor="e-location">Location</label>
-              <select id="e-location" value={eLocation} onChange={(e) => setELocation(e.target.value)}>
-                {(locations ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="e-receipt">Receipt (optional)</label>
-              <input id="e-receipt" type="file" accept="image/*,.pdf" onChange={(e) => setEReceiptFile(e.target.files?.[0] ?? null)} />
-            </div>
-            <button className="btn" type="submit" disabled={createExpense.isPending || updateExpense.isPending}>
-              {expenseEditId ? 'Save changes' : 'Add entry'}
-            </button>
-            {expenseEditId && <button className="btn ghost" type="button" onClick={cancelExpenseEdit}>Cancel</button>}
-            {eErr && <p className="form-error" role="alert" style={{ marginTop: 10 }}>{eErr}</p>}
-          </form>
+          ))}
         </div>
-      </div>}
-
+      </div>
       {/* Giving list */}
       <div className="card section-gap">
         <div className="toolbar">
@@ -419,7 +356,7 @@ export function FinancePage() {
                     ) : <span className="muted">Anonymous</span>}
                   </td>
                   <td data-label="Amount"><b>{fmt(g.amount)}</b></td>
-                  <td className="td-actions" style={{ border: 0 }}>
+                  <td className="td-actions">
                     {g.session ? (
                       <a className="linkish" onClick={() => navigate(`/attendance/${g.session}`)} title="Recorded on a service, so it is changed there and the two never disagree">Change on the session</a>
                     ) : <>
@@ -439,6 +376,65 @@ export function FinancePage() {
         )}
       </div>
 
+    </>
+  );
+
+  if (tab === 'expenses') return (
+    <>
+      <div className="grid fin-split">
+        {(canCreate || expenseEditId) ? <>
+        <div className={`card${expenseEditId ? ' editing-card' : ''}`}>
+          <h3>{expenseEditId ? 'Edit expense entry' : 'Record expense'}{expenseEditId ? <span className="editing-tag">Editing</span> : null}</h3>
+          <form onSubmit={handleExpenseSubmit}>
+            <div className="form-row g3">
+              <div className="field">
+                <label htmlFor="e-date">Date</label>
+                <input id="e-date" type="date" value={eDate}
+                  onChange={(e) => setEDate(e.target.value)} />
+                <div className="field-hint">The month it belongs to, not when you typed it in.</div>
+              </div>
+              <div className="field">
+                <label htmlFor="e-category">Category</label>
+                <select id="e-category" value={eCategory} onChange={(e) => setECategory(e.target.value)}>
+                  {(categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="e-amount">Amount (BHD)</label>
+                <input id="e-amount" type="number" step="0.001" min="0" value={eAmount} onChange={(e) => setEAmount(e.target.value)} required />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="e-description">Description</label>
+              <input id="e-description" value={eDescription} onChange={(e) => setEDescription(e.target.value)} placeholder="Brief note" />
+            </div>
+            <div className="field">
+              <label htmlFor="e-location">Location</label>
+              <select id="e-location" value={eLocation} onChange={(e) => setELocation(e.target.value)}>
+                {(locations ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="e-receipt">Receipt (optional)</label>
+              <input id="e-receipt" type="file" accept="image/*,.pdf" onChange={(e) => setEReceiptFile(e.target.files?.[0] ?? null)} />
+            </div>
+            <button className="btn" type="submit" disabled={createExpense.isPending || updateExpense.isPending}>
+              {expenseEditId ? 'Save changes' : 'Add entry'}
+            </button>
+            {expenseEditId && <button className="btn ghost" type="button" onClick={cancelExpenseEdit}>Cancel</button>}
+            {eErr && <p className="form-error" role="alert" style={{ marginTop: 10 }}>{eErr}</p>}
+          </form>
+        </div>
+        </> : null}
+        <div className="card">
+          <h3>Expenses by category</h3>
+          {!summary ? <Skeleton shape="rows" rows={4} /> : (summary?.expenses_by_category ?? []).length ? summary!.expenses_by_category.map((c) => (
+            <div key={c.category} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--line)' }}>
+              <span>{c.category}</span><b>{fmt(c.total)}</b>
+            </div>
+          )) : <div className="empty">No expenses recorded.</div>}
+        </div>
+      </div>
       {/* Expense list */}
       <div className="card section-gap">
         <div className="toolbar">
@@ -483,7 +479,7 @@ export function FinancePage() {
                       </a>
                     ) : <span className="muted">–</span>}
                   </td>
-                  <td className="td-actions" style={{ border: 0 }}>
+                  <td className="td-actions">
                     {canEdit && <button className="icon-btn edit" title="Edit entry" aria-label="Edit entry" onClick={() => startExpenseEdit(x)}><Icon name="edit" size={14} /></button>}
                     {canDelete && <button className="icon-btn" title="Delete entry" aria-label="Delete entry" onClick={() => handleDeleteExpense(x.id)}><Icon name="trash" size={14} /></button>}
                   </td>
@@ -497,6 +493,38 @@ export function FinancePage() {
         {expenseList && (
           <Pagination page={expensePage} totalPages={expenseTotalPages} totalCount={expenseList.count} pageSize={expensePageSize} onPageChange={setExpensePage} />
         )}
+      </div>
+    </>
+  );
+
+  if (tab === 'projects') return projectsCard;
+
+  return (
+    <>
+      <StatRow stats={stats} loading={!summary} />
+      <div className="grid g2 section-gap">
+        <div className="card">
+          <h3>Income by fund</h3>
+          {!summary && <Skeleton shape="rows" rows={4} />}
+          {(summary?.income_by_fund ?? []).map((f) => (
+            <div key={f.fund} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--line)' }}>
+              <span>{f.fund}</span><b>{fmt(f.total)}</b>
+            </div>
+          ))}
+        </div>
+        <div className="card">
+          <h3>Expenses by category</h3>
+          {!summary ? <Skeleton shape="rows" rows={4} /> : (summary?.expenses_by_category ?? []).length ? summary!.expenses_by_category.map((c) => (
+            <div key={c.category} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--line)' }}>
+              <span>{c.category}</span><b>{fmt(c.total)}</b>
+            </div>
+          )) : <div className="empty">No expenses recorded.</div>}
+        </div>
+      </div>
+      {projects && projects.length > 0 && projectsCard}
+      <div className="fin-links section-gap">
+        <a className="btn sm outline" onClick={() => setParams({ tab: 'income' })}>Income (giving) entries</a>
+        <a className="btn sm outline" onClick={() => setParams({ tab: 'expenses' })}>Expense entries</a>
       </div>
     </>
   );

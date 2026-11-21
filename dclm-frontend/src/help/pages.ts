@@ -15,7 +15,8 @@ export const HELP_PAGES: { path: RegExp; help: PageHelp }[] = [
     'On the Review list, read the reason and choose Accept, Hand to another shepherd, Take it myself or Ask the shepherd.',
     'Press Confirm. The shepherd is told.',
     'Overview shows the measures and each shepherd\'s people.',
-  ], links: [{ t: 'The four choices', s: 'coordinator', h: 'The four choices' }, { t: 'Why is a shepherd not offered?', s: 'why', h: 'Why is the shepherd I want not offered to hand on to?' }, { t: 'The Overview', s: 'coordinator', h: 'The Overview' }] } },
+    'Weekly Review goes through each shepherd\'s week at the House Caring Fellowship meeting. Press Start meeting.',
+  ], links: [{ t: 'The Weekly Review', s: 'coordinator', h: 'The Weekly Review' }, { t: 'The four choices', s: 'coordinator', h: 'The four choices' }, { t: 'Why is a shepherd not offered?', s: 'why', h: 'Why is the shepherd I want not offered to hand on to?' }, { t: 'The Overview', s: 'coordinator', h: 'The Overview' }] } },
   { path: /^\/attendance\/\d+\/check-in/, help: { title: 'Ticking names', manual: 22, steps: [
     'Tap each name as the person arrives. Tap again to undo.',
     'Press Newcomers, Members or Not ticked to narrow the list.',
@@ -73,10 +74,11 @@ export const HELP_PAGES: { path: RegExp; help: PageHelp }[] = [
     'In Table, tick several and press Assign to give them a shepherd.',
   ], links: [{ t: 'Giving several newcomers a shepherd', s: 'welcome', h: 'Giving several newcomers a shepherd' }, { t: 'Why is this shepherd refused?', s: 'why', h: 'Why is this shepherd refused for these newcomers?' }] } },
   { path: /^\/enquiries/, help: { title: 'Online enquiries', manual: 39, steps: ['Find a contact by name, phone, email or handle.', 'Press the pencil on a contact to correct their details.', 'Give each contact a follow-up person, and add them as a newcomer when they come.'], links: [{ t: 'Finding and correcting a contact', s: 'enquiries', h: 'Finding and correcting a contact' }, { t: 'Online enquiries', s: 'enquiries' }] } },
-  { path: /^\/finance/, help: { title: 'Giving & Finance', manual: 42, steps: ['Record giving and expenses on the day, in the forms.', 'The Remittance tab records each month\'s remittance.', 'The Month-end balance tab balances, approves and closes each month.'], links: [{ t: 'Balancing the month', s: 'giving', h: 'Balancing the month' }, { t: "Why can't I add, change or delete this?", s: 'why', h: "Why can't I add, change or delete this giving or expense?" }, { t: "Why can't I change this giving entry?", s: 'why', h: "Why can't I change this giving entry?" }] } },
+  { path: /^\/finance/, help: { title: 'Finance', manual: 42, steps: ['Press Finance in the menu to see its sections: Overview, Income (giving), Expenses, Projects, Remittance and Month-end balance.', 'Record giving in Income (giving), and expenses in Expenses, on the day.', 'Remittance records each month\'s remittance. Month-end balance balances, approves and closes each month.'], links: [{ t: 'Balancing the month', s: 'giving', h: 'Balancing the month' }, { t: "Why can't I add, change or delete this?", s: 'why', h: "Why can't I add, change or delete this giving or expense?" }, { t: "Why can't I change this giving entry?", s: 'why', h: "Why can't I change this giving entry?" }] } },
   { path: /^\/goals/, help: { title: 'Goals', manual: 46, steps: ['Type the figure for goals typed by hand.', 'Add goal, Automatically, makes a goal that updates itself.'], links: [{ t: 'Two kinds of goals', s: 'goals', h: 'Two kinds of goals' }, { t: 'Why is a goal refused?', s: 'why', h: 'Why is a goal refused?' }] } },
   { path: /^\/reports/, help: { title: 'Reports', manual: 48, steps: ['Choose the report and months, then press Generate.', 'All locations adds the same meeting on the same day into one row.'], links: [{ t: 'All locations in a report', s: 'goals', h: 'All locations in a report' }, { t: 'Why is the report refused?', s: 'why', h: 'Why is the report refused?' }] } },
   { path: /^\/admin/, help: { title: 'Admin', manual: 51, steps: [
+    'Press Admin in the menu to see its sections, then choose one.',
     'Users & Roles: Edit an account, its role, shepherd and Follow-up Coordinator ticks.',
     'Meeting Types: Settings sets start times and when sessions are made.',
     'Follow-up Rules: every follow-up time and number.',

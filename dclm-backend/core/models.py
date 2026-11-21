@@ -182,3 +182,30 @@ class FollowUpReview(models.Model):
     @property
     def task(self):
         return self.member_task or self.newcomer_task
+
+
+class WeeklyReviewNote(models.Model):
+    """
+    What the House Caring Fellowship meeting agreed with one shepherd for
+    one week (Weekly Review, 20 November 2026), and whether the shepherd
+    was reviewed. At the next meeting the Follow-up Coordinator marks the
+    agreement done or not done, so it is never lost between weeks.
+    """
+    OUTCOMES = [("done", "Done"), ("not-done", "Not done")]
+
+    shepherd = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="weekly_review_notes")
+    week_end = models.DateField(help_text="The meeting day the week runs up to.")
+    agreed = models.TextField(blank=True, default="")
+    reviewed = models.BooleanField(default=False)
+    outcome = models.CharField(max_length=10, choices=OUTCOMES, blank=True, default="")
+    outcome_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    outcome_at = models.DateTimeField(null=True, blank=True)
+    updated_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [("shepherd", "week_end")]
+        ordering = ["-week_end"]
+
+    def __str__(self):
+        return f"{self.shepherd} week to {self.week_end}"

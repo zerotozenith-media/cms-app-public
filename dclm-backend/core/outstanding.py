@@ -117,7 +117,7 @@ def outstanding(user):
         if n:
             items.append({"key": "no-receipt", "count": n, "level": "waiting",
                           "label": f"{n} {_plural(n, 'expense', 'expenses')} with no receipt over BHD {over:,.2f}",
-                          "link": "/finance?receipt=missing"})
+                          "link": "/finance?tab=expenses&receipt=missing"})
     # F19: follow-up messages still to send today.
     if user_has(user, "newcomers", "can_view"):
         from followup.views import due_today

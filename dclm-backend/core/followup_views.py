@@ -238,3 +238,97 @@ class CleanupView(APIView):
         from .lapsed import cleanup
         self._check(request.user)
         return Response(cleanup(request.user, apply=True))
+
+
+class BulkTasksView(APIView):
+    """Several ticked tasks at once (13 November 2026): accept, hand on,
+    take, cancel or delete. Each follows the same rules as one at a time."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from .bulk import act
+        d = request.data
+        return Response(act(request.user, d.get("action"), d.get("items"), d.get("handed_to"),
+                            d.get("reason", ""), d.get("note", "")))
+
+
+class BulkEligibleView(APIView):
+    """Shepherds who can take every ticked task."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from .bulk import eligible_for
+        return Response(eligible_for(request.user, request.data.get("items")))
+
+
+class LapsedManyView(APIView):
+    """Follow up again, or mark as left, for several people who are Lapsed."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from .bulk import lapsed_many
+        d = request.data
+        return Response(lapsed_many(request.user, d.get("items"), d.get("choice"), d.get("note", "")))
+
+
+# Weekly Review (20 November 2026) -------------------------------------------
+
+class WeeklyOverviewView(APIView):
+    """Every shepherd's week, for the House Caring Fellowship meeting."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from . import weekly_review as wr
+        loc = _location(request)
+        return Response(wr.overview(request.user, wr.parse_end(request.query_params.get("week_end")), loc))
+
+
+class WeeklyShepherdView(APIView):
+    """One shepherd's week, and what the meeting agreed with them."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        from . import weekly_review as wr
+        loc = _location(request)
+        return Response(wr.shepherd_week(request.user, pk, wr.parse_end(request.query_params.get("week_end")), loc))
+
+    def put(self, request, pk):
+        from . import weekly_review as wr
+        d = request.data
+        return Response(wr.save_note(request.user, pk, wr.parse_end(d.get("week_end")),
+                                     agreed=d.get("agreed"), reviewed=d.get("reviewed")))
+
+
+class WeeklyOutcomeView(APIView):
+    """Marks what was agreed at an earlier meeting done or not done."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        from . import weekly_review as wr
+        end = wr.parse_end(request.data.get("week_end"))
+        if end is None:
+            raise ValidationError({"week_end": "Say which meeting it was agreed at."})
+        return Response(wr.set_outcome(request.user, pk, end, request.data.get("outcome", "")))
+
+
+class WeeklyMineView(APIView):
+    """A shepherd's own week, on My follow-up, before the meeting."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from . import weekly_review as wr
+        return Response(wr.shepherd_week(request.user, request.user.id,
+                                         wr.parse_end(request.query_params.get("week_end")), own=True))
+
+
+class WeeklyExcelView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from django.http import HttpResponse
+        from . import weekly_review as wr
+        loc = _location(request)
+        data, name = wr.excel(request.user, wr.parse_end(request.query_params.get("week_end")), loc)
+        r = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        r["Content-Disposition"] = f'attachment; filename="{name}"'
+        return r

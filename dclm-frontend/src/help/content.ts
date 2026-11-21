@@ -56,7 +56,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   { key: 'goals', label: 'Goals and reports', group: 'Reference' },
   { key: 'alerts', label: 'Alerts on your phone', group: 'Reference' },
   { key: 'admin', label: 'Accounts and roles', group: 'Reference' },
-  { key: 'new', label: 'Versions 11.14 to 11.21', group: "What's new", intro: 'What changed in versions 11.14 to 11.21, and where to read about it.' },
+  { key: 'new', label: 'Versions 11.14 to 11.24', group: "What's new", intro: 'What changed in versions 11.14 to 11.24, and where to read about it.' },
 ];
 
 const SH: HelpRole[] = ['Shepherd'];
@@ -81,7 +81,7 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
       'At the top: the date, the location shown, the period buttons and your quick action buttons. On a phone, slide the buttons sideways to see them all.',
       'Needs your attention: the total, the two most urgent items, and View all for the full list. Press an item to open it.',
       'The cards: the main figures for the period, each compared with an earlier period. Tap a card to open its page.',
-      'The charts: giving and expenses by month, giving by fund, attendance by month, newcomers by month and goals. A month with nothing recorded is a shaded gap marked Not recorded, never 0.',
+      'The charts: giving and expenses by month, giving by fund, attendance by month, newcomers by month and goals. A month with nothing recorded is a shaded gap marked Not recorded, never 0. Each bar shows its amount when there is room, the dashed line is the average giving of the complete months, and the summary under the chart gives the totals, the best month and the change from the month before. Newcomers show three bars side by side for each month, by where those people are now: being followed up, became a member, or not interested, with the total for the month in brackets. Press the ? beside a chart title for more.',
       'Then follow-ups due, house fellowships, testimonies, new members and enquiries, and the summary table for you, with Export to Excel or PDF.',
     ], note: 'What you see follows your role. Accounts sees money and month-end, with a table by month. A shepherd with the Follow-up role sees their own follow-ups and no money.', manual: 12 },
     { h: 'Choosing the period', roles: ALL, p: 'The dashboard opens on This month (set in Admin, Settings). Press Quarter, Year to date or Last year, or More for Last month, a whole year or a range of months. Year to date, Quarter and Last year follow the financial year in Admin, Settings: with December, Year to date runs from 1 January.', manual: 88 },
@@ -95,7 +95,7 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
       'Open the email and press Choose a new password. The link works once, for one hour.',
       'Type the new password twice and press Save and sign in.',
     ], note: 'If the email does not arrive, look in junk or spam. An administrator can also send you a fresh link from Admin, Users, Edit.', manual: 4 },
-    { h: 'The bell', roles: ALL, p: 'The bell at the top shows what needs your attention, such as late tasks needing a reason or sessions not filled in, then your Alerts: tasks given to you, decisions on your tasks, repeated absences and reminders. Tap a line to open it. Opening the bell marks alerts as read.', img: 'bell', manual: 63 },
+    { h: 'The bell', roles: ALL, p: 'The bell at the top shows what needs your attention, such as late tasks needing a reason or sessions not filled in, then your Alerts: tasks given to you, decisions on your tasks, repeated absences and reminders. Tap a line to open it. Opening the bell marks alerts as read. Press × on an alert to clear it, or Clear all. The things that need your attention cannot be cleared: each goes away when the work is done.', img: 'bell', manual: 104 },
     { h: 'Viewing one location', roles: ['Administrator'], p: 'Administrators covering every location have a location picker at the top. Choose a location and every page narrows to it until you choose All locations again.', manual: 5 },
     { h: 'All times are Bahrain time', roles: ALL, p: 'Due times, alerts and session times are always Bahrain time, whatever time zone your phone is set to. A task due at 6:00 pm shows 6:00 pm for everyone.' },
     { h: 'The user manual', roles: ALL, p: 'Every guide here links to the manual page with the full detail. Press Download the manual at the top of Help for the whole manual. It opens for signed-in people only.' },
@@ -173,6 +173,12 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
   ],
 
   coordinator: [
+    { h: 'Acting on several late tasks at once', roles: ['Follow-up Coordinator', 'Administrator'], steps: [
+      'Open Follow-up Review. The Review list shows one row per task. Narrow it with the search box and the filters for shepherd, why it is on the list, and members or newcomers.',
+      'Tick the tasks, or tick the box in the heading to tick every task shown.',
+      'In the blue bar, press Hand to another shepherd, Take them myself, Accept, Cancel or Delete. On a phone, press Choose action.',
+    ], note: 'Each task follows the same rules as one at a time, so any that cannot be done are listed with the reason and the rest still go ahead. Accept works only for tasks with a reason. Hand to another shepherd offers only shepherds who can take every ticked task. Press Open on a row for the usual choices for that one task.', manual: 101 },
+    { h: 'Several people who are Lapsed', roles: ['Follow-up Coordinator', 'Administrator'], p: 'On Follow-up Review, Lapsed, tick the people, or Select all, then press Follow up again or Mark as left. Mark as left sets Left the church for members and Not Interested for newcomers. One note covers them all.', manual: 102 },
     { h: 'Deciding for someone who is Lapsed', roles: ['Follow-up Coordinator', 'Administrator'], steps: [
       'Open Follow-up Review and press Lapsed. The number beside it is how many people are waiting.',
       'On the person\'s card, press Follow up again, or Left the church for a member, or Not Interested for a newcomer.',
@@ -188,10 +194,18 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
     { h: 'The four choices', roles: FC, p: 'Accept: the reason and new date stand. Hand to another shepherd: this one task goes to another shepherd of the same gender at the same location, with a fresh 24 hours, and the person keeps their shepherd. Take it myself: you take it, with a fresh 24 hours. Ask the shepherd: your question reaches them on the task, in the bell and by phone.', manual: 65 },
     { h: 'Change a due time, or cancel a task', roles: FC, p: 'Under each task on the Review list, or on a person\'s Tasks tab: Change due time needs the new time and why. Cancel task needs a reason, such as the person was at the service. Both are kept on the task and in the Audit Log.', manual: 66 },
     { h: 'The Overview', roles: FC, img: 'overview', steps: [
-      'On Follow-up Review, press the Overview tab. Choose the location and month at the top.',
+      'Press Follow-up Review in the menu, then Overview. Choose the location and month at the top.',
       'Measures shows On time, First contact, Reached, Late with no reason and repeated absences, against the targets.',
       'Shepherds lists each shepherd with their people against the limit of 6. Press a row to see that shepherd\'s people.',
     ], note: 'Tasks closed as Was present or Cancelled are left out of every measure. "Open this shepherd\'s list" shows a shepherd\'s My follow-up as they see it.', manual: 65 },
+    { h: 'The Weekly Review', roles: FC, steps: [
+      'Press Follow-up Review in the menu, then Weekly Review. The week up to the meeting day is shown, for example Saturday to Friday.',
+      'Each row is a shepherd: tasks due, done, with a reason, with no reason, and overdue from before, and what was agreed last time.',
+      'Press Open to see each person, what happened and the reason given.',
+      'At the House Caring Fellowship meeting press Start meeting. One shepherd shows at a time.',
+      'Under Agreed last time press Done or Not done. Under Agreed at this meeting type what the shepherd will do.',
+      'Press Reviewed, next shepherd to move on. Print or Excel gives a copy of the week.',
+    ], note: 'The meeting day, and whether shepherds see what was agreed, are in Admin, Settings. Each shepherd sees their own week on My follow-up.', manual: 107 },
     { h: 'Your own visit tasks', roles: FC, p: 'When someone misses the same meeting 3 times in a row you get a visit task of your own, beside the shepherd\'s, one for the whole run. It is on your My follow-up.', manual: 64 },
     { h: 'Alerts you receive', roles: FC, p: 'Someone missing a meeting twice or more in a row, a reason given for a late task, a task reaching the Review list, 3 attempts without reaching someone, a shepherd asking for help, someone with no shepherd, and names not taken by 6:00 pm the day after a service.', manual: 63 },
   ],
@@ -247,12 +261,12 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
     { h: 'Expenses with no receipt', roles: [...FN, 'Administrator'], p: 'Expenses of last month and this month with no receipt attached, over the amount in Admin, Settings (BHD 25 at first), are listed under Needs your attention. Press it to open the expenses with the No receipt filter, then press the pencil on each to attach its receipt.', manual: 88 },
     { h: 'The Accounts dashboard', roles: [...FN, ...APPR], p: 'Cash in hand at each location, giving, expenses, net and month-end, the charts by month and by fund, the top expense categories, and a table by month for each location: cash at the start, giving, expenses, money sent to the region, net, cash in hand and the month-end status. Export it to Excel or PDF.', manual: 90 },
     { h: 'Recording giving', roles: ['Finance'], steps: [
-      'Open Giving & Finance.',
+      'Open Finance in the menu, then Income (giving) or Expenses.',
       'Set the date it was given, the amount, the fund and how it was given.',
       'Link it to a member if known. Anonymous giving is fine.',
       'Press Save.',
     ], note: 'Offerings taken at a service are recorded on the session, so record only giving that came another way.', manual: 42 },
-    { h: 'Entries marked From session', roles: ['Finance'], p: 'An offering recorded on a service shows From session with the meeting and date. It is changed on that session, not on Giving & Finance, so the two never disagree. Press Change on the session to open it.', manual: 71 },
+    { h: 'Entries marked From session', roles: ['Finance'], p: 'An offering recorded on a service shows From session with the meeting and date. It is changed on that session, not on Finance, Income (giving), so the two never disagree. Press Change on the session to open it.', manual: 71 },
     { h: 'Recording an expense', roles: ['Finance'], p: 'Set the date to the month the expense belongs to, the amount, category and a short description. Attach a receipt for anything significant.', manual: 43 },
     { h: 'The monthly remittance', roles: ['Finance'], steps: [
       'Open the Remittance tab.',
@@ -261,13 +275,13 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
       'If you send more or less than is due, say why in the box that appears. Press Save.',
     ], manual: 43 },
     { h: 'Balancing the month', roles: FN, steps: [
-      'Open Giving & Finance, then the Month-end balance tab, and choose the month.',
+      'Open Finance, then Month-end balance, and choose the month.',
       'Check the Expected closing balance: opening balance, plus giving, less expenses, less remittance sent.',
       'Two people count the cash together on the last day of the month. Type the amount, and both names.',
       'If it says It balances, press Send for approval. If not, look for a missing entry first, then explain the difference and send.',
     ], note: 'A month can be balanced from its last day, and only once the month before is closed, because it opens with that month\'s closing balance.', manual: 72 },
     { h: 'Approving and closing a month', roles: [...APPR, 'Administrator'], steps: [
-      'Open the alert in the bell, or Giving & Finance, Month-end balance, and choose the month.',
+      'Open the alert in the bell, or Finance, Month-end balance, and choose the month.',
       'Check the figures, the counters and any difference explained.',
       'Press Approve and close, or Send back with a note to say what needs correcting.',
     ], note: 'The person who prepared a month never approves it, so every month is checked by two people. Once closed, nothing dated in that month can be added, changed or deleted.', manual: 74 },
@@ -338,6 +352,9 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
   ],
 
   why: [
+    { h: 'Why can\'t I delete a follow-up task?', say: '"Only an Administrator can delete follow-up tasks"', why: 'A deleted task leaves every list and the shepherds\' figures and cannot be brought back, so only an Administrator can delete, with a reason that is kept in the Audit Log.', fix: 'To take away a task made in error and keep it on record, a Follow-up Coordinator can use Cancel instead.', roles: ALL, manual: 103 },
+    { h: 'Why can\'t I clear "Needs your attention"?', say: '"These are things to do. Each one goes away when the work is done"', why: 'They are work waiting, for example late tasks needing a reason, so clearing them would hide it. Only alerts can be cleared.', fix: 'Press a line to open the work. It goes once the work is done.', roles: ALL, manual: 104 },
+    { h: 'Why were some ticked tasks skipped?', say: '"2 done. 1 skipped."', why: 'Each ticked task follows the same rules as one at a time. For example, Accept needs a reason from the shepherd, and a closed task cannot be changed.', fix: 'Read the reason given for each skipped task, deal with it, then try again.', roles: ['Follow-up Coordinator', 'Administrator'], manual: 101 },
     { h: 'Why did no new task appear when someone missed again?', say: '"Missed Friday Worship Service, 30 October, then again 6 November"', why: 'They already had an open task, so the miss was added to it. One task per person keeps lists short.', fix: 'Work the one task. Its title lists every date missed.', roles: ALL, manual: 96 },
     { h: 'Why are there no tasks for someone who keeps missing?', say: '"Lapsed since Friday 6 November"', why: 'After 3 misses in a row of the same meeting, they became Lapsed, so no more tasks are made until the Follow-up Coordinator decides. They may also be marked Away.', fix: 'Look on their record. The Follow-up Coordinator decides on the Follow-up Review page, under Lapsed.', roles: ALL, manual: 97 },
     { h: 'Why can\'t I decide for someone who is Lapsed?', say: '"Only a Follow-up Coordinator or an administrator decides about someone who is Lapsed"', why: 'It changes whether they are followed up at all.', fix: 'Tell your Follow-up Coordinator what you know, for example by logging an attempt on their record.', roles: ALL, manual: 97 },
@@ -555,6 +572,11 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
   ],
 
   admin: [
+    { h: 'Deleting follow-up tasks', roles: ['Administrator'], steps: [
+      'On Follow-up Review, or the Follow-up tab under Members or Newcomers, tick the tasks. For one task, press Open then Delete task, or the bin on its row.',
+      'Press Delete, choose why, and add a note. The note is needed when the reason is Other.',
+      'Press Delete. Each task, its person and the reason are written to the Audit Log.',
+    ], note: 'Deleted tasks leave the shepherds\' figures and cannot be brought back. Cancel keeps a task on record instead.', manual: 103 },
     { h: 'One open task per person and Lapsed', roles: ['Administrator'], p: 'In Admin, Follow-up Rules, under Repeated absences. One open task per person is On at first. Lapsed after is 3 misses in a row at first, and 0 turns it off. Each change is written to the Audit Log.', manual: 98 },
     { h: 'The one-off cleanup', roles: ['Administrator'], steps: [
       'Open Admin, then Follow-up Rules, and go to One-off cleanup at the bottom.',
@@ -584,6 +606,9 @@ export const HELP_CONTENT: Record<string, HelpEntry[]> = {
   ],
 
   new: [
+    { h: '11.24: Menu sections, Weekly Review, QR form fixed', roles: ALL, p: 'Finance, Admin and Follow-up Review now open their sections in the menu, for example Finance, Expenses. Follow-up Review has a new Weekly Review for the House Caring Fellowship meeting, and shepherds see their own week on My follow-up. Money shows two decimals, for example BHD 1,113.30. Visitors using the QR code can register again: before this every form failed with We couldn\'t process your submission. If a visitor types something the form cannot take, it now says which box to fix.', links: [{ to: 'coordinator', t: 'The Weekly Review' }], manual: 107 },
+    { h: '11.23: Pages fill big screens, fuller charts', roles: ALL, p: 'On a big screen the pages now use the whole width beside the menu, with no empty bands left and right. Forms keep a comfortable width. On the dashboard the bars are wider and show their amounts, a dashed line shows the average giving of the complete months, and a summary under the chart gives the totals, the best month and the change from the month before. Newcomers show three bars side by side for each month, by where those people are now. My profile shows its cards in two columns. Tablets and phones look as before.', links: [{ to: 'start', t: 'The dashboard' }], manual: 107 },
+    { h: '11.22: Bulk actions, deleting tasks and clearing alerts', roles: ALL, p: 'The Review list has filters and one row per task, with tick boxes to hand on, take, accept, cancel or delete several at once. The Lapsed tab and the Follow-up tabs under Members and Newcomers have tick boxes too, with dates that read 18 October. Administrators can delete tasks with a reason kept in the Audit Log. Alerts in the bell can be cleared one at a time or all together.', links: [{ to: 'coordinator', t: 'I coordinate follow-up' }, { to: 'admin', t: 'Accounts and roles' }], manual: 101 },
     { h: '11.21: Fewer follow-up tasks', roles: ALL, p: 'A further miss is added to the person\'s open task instead of making another. After 3 misses in a row of the same meeting the person becomes Lapsed: no more tasks, and the Follow-up Coordinator decides on the Follow-up Review page, under Lapsed. Admin, Follow-up Rules has both rules and a one-off cleanup for the tasks made before. On the dashboard, Giving by fund shows each fund\'s amount and a total.', links: [{ to: 'followup', t: 'Follow-up times and rules' }, { to: 'coordinator', t: 'I coordinate follow-up' }], manual: 96 },
     { h: '11.20: The new dashboard and two-step sign-in', roles: ALL, p: 'The dashboard has the same design as DCLM Canada: period buttons, one line for what needs attention, cards compared with an earlier period, charts by month with gaps where nothing was recorded, On track for membership, and a table for your role with Export. Admin, Settings holds the financial year, when records start, the receipt amount and two-step sign-in, which stays Off until an Administrator turns it on for a role.', links: [{ to: 'start', t: 'Start here' }, { to: 'admin', t: 'Accounts and roles' }], manual: 88 },
     { h: '11.18: Shepherds anywhere, and why someone is not offered', roles: ALL, p: 'All-locations accounts can shepherd at any location, set in Admin, Follow-up Rules. Every shepherd box lists who is not offered and why. Removing a fellowship removes its empty sessions too.', links: [{ to: 'admin', t: 'Accounts and roles' }], manual: 85 },

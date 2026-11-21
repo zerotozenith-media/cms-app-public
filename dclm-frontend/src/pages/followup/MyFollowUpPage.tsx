@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { dayText, useFollowUpAccess, useMyFollowUp, whenText, type PersonGroup, type TaskRow } from '../../api/accountability';
 import { useEligibleShepherds } from '../../api/followup';
 import { AwayModal, GiveReasonsModal, RecordResultModal, taskTitle } from '../../components/accountability/TaskModals';
+import { longDay, useMyWeek, weekRange } from '../../api/weekly';
 import { HelpMark } from '../../components/ui/HelpMark';
 import { Skeleton } from '../../components/ui/Skeleton';
 
@@ -101,6 +102,8 @@ export function MyFollowUpPage() {
         )}
       </div>
 
+      {!shepherd && (access?.can_shepherd || access?.has_tasks) && <MyWeek />}
+
       {allOwed.length > 0 && !shepherd && (
         <div className="fa-owed" role="alert">
           <b>{allOwed.length} late task{allOwed.length === 1 ? ' needs' : 's need'} a reason.</b> Give a reason for each before recording anything else, because your Follow-up Coordinator reviews them.
@@ -135,5 +138,41 @@ export function MyFollowUpPage() {
       {reasons && <GiveReasonsModal tasks={reasons} onClose={() => setReasons(null)} />}
       {away && <AwayModal {...away} onClose={() => setAway(null)} />}
     </>
+  );
+}
+
+/**
+ * The shepherd's own week (20 November 2026), so they come to the House
+ * Caring Fellowship meeting knowing what will be asked: what was due,
+ * done, and still needs a reason, and what was agreed last time.
+ */
+function MyWeek() {
+  const { data } = useMyWeek();
+  if (!data || (!data.tasks.length && !data.last)) return null;
+  const f = data.figures;
+  const late = data.tasks.filter((t) => t.status === 'none');
+  const overdue = data.tasks.filter((t) => t.status === 'overdue-open');
+  const names = [...new Set([...late, ...overdue].map((t) => t.person))];
+  return (
+    <div className="card wk-card">
+      <h3>My week, for {data.meeting_day}'s meeting<HelpMark topic="wrMyWeek" /></h3>
+      <div className="muted" style={{ fontSize: '.82rem' }}>{weekRange(data.week_start, data.week_end)}</div>
+      <div className="wk-figs">
+        <div><b>{f.due}</b><span>Due</span></div>
+        <div><b className="wr-g">{f.done}</b><span>Done</span></div>
+        <div><b className="wr-b">{f.reason}</b><span>Reason given</span></div>
+        <div><b className="wr-r">{f.none}</b><span>No reason</span></div>
+      </div>
+      {data.last && (
+        <p style={{ fontSize: '.86rem', margin: '4px 0' }}><b>Agreed at the meeting of {longDay(data.last.week_end)}:</b> {data.last.agreed}
+          {data.last.outcome === 'done' && <b className="wr-g"> ✓ done</b>}{data.last.outcome === 'not-done' && <b className="wr-r"> ✗ not done</b>}</p>
+      )}
+      {names.length > 0 && (
+        <p style={{ fontSize: '.84rem', margin: '6px 0 0' }}>
+          {late.length > 0 && <span className="badge red">{late.length} due this week, no reason</span>}{' '}
+          {overdue.length > 0 && <span className="badge amber">{overdue.length} overdue from before</span>}{' '}
+          {names.slice(0, 3).join(', ')}{names.length > 3 ? ` and ${names.length - 3} more` : ''}. Do them, or give a reason, before the meeting.</p>
+      )}
+    </div>
   );
 }

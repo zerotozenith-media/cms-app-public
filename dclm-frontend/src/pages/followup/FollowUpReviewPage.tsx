@@ -1,11 +1,13 @@
-import { Fragment, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Fragment, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { WeeklyReview } from './WeeklyReview';
 import {
-  dayText, refusal, useDecide, useEligible, useFollowUpAccess, useLapsed, useLapsedDecide, useReviewList, useReviewOverview,
-  useShepherdPeople, whenText, type LapsedRow, type TaskRow,
+  bulkSummary, dayText, refusal, useDecide, useEligible, useFollowUpAccess, useLapsed, useLapsedDecide, useLapsedMany,
+  useReviewList, useReviewOverview, useShepherdPeople, whenText, type LapsedRow, type TaskRow,
 } from '../../api/accountability';
 import { useLocations } from '../../api/locations';
-import { CancelTaskModal, ChangeDueForm, taskTitle } from '../../components/accountability/TaskModals';
+import { CancelTaskModal, ChangeDueForm, Modal, taskTitle } from '../../components/accountability/TaskModals';
+import { BulkBar, DeleteTasksModal, type Ticked } from '../../components/accountability/BulkActions';
 import { HelpMark } from '../../components/ui/HelpMark';
 import { Skeleton } from '../../components/ui/Skeleton';
 
@@ -27,13 +29,13 @@ function pctBadge(v: number | null, target: number) {
   return <span className={`badge ${v >= target ? 'green' : 'amber'}`}>{v}%</span>;
 }
 
-function ReviewItem({ t }: { t: TaskRow }) {
+function ReviewItem({ t, compact, isAdmin }: { t: TaskRow; compact?: boolean; isAdmin?: boolean }) {
   const decide = useDecide();
   const [choice, setChoice] = useState('');
   const [note, setNote] = useState('');
   const [to, setTo] = useState('');
   const [err, setErr] = useState('');
-  const [more, setMore] = useState<'' | 'due' | 'cancel'>('');
+  const [more, setMore] = useState<'' | 'due' | 'cancel' | 'delete'>('');
   const eligible = useEligible(t.type, t.id, choice === 'hand-on');
   const link = t.type === 'member' ? `/members/${t.person_id}` : `/newcomers/${t.person_id}`;
 
@@ -46,9 +48,9 @@ function ReviewItem({ t }: { t: TaskRow }) {
   }
 
   return (
-    <div className="card fu-card fa-person">
-      <div className="fa-person-head"><Link to={link} className="fa-name">{t.person}</Link><span className="badge gray">{t.person_kind}</span></div>
-      <div style={{ fontSize: '.86rem', margin: '4px 0' }}>{taskTitle(t)}</div>
+    <div className={compact ? 'fa-person' : 'card fu-card fa-person'}>
+      {!compact && <><div className="fa-person-head"><Link to={link} className="fa-name">{t.person}</Link><span className="badge gray">{t.person_kind}</span></div>
+      <div style={{ fontSize: '.86rem', margin: '4px 0' }}>{taskTitle(t)}</div></>}
       <div className="muted" style={{ fontSize: '.8rem' }}>
         Shepherd: {t.escalation === 'no-shepherd' ? 'none. Given to you until a shepherd is chosen' : t.shepherd || 'none'}
         {t.shepherd_late_this_quarter ? `, ${t.shepherd_late_this_quarter} late task${t.shepherd_late_this_quarter === 1 ? '' : 's'} this quarter` : ''}
@@ -97,15 +99,145 @@ function ReviewItem({ t }: { t: TaskRow }) {
       <div className="fa-more">
         <button className="linkish" onClick={() => setMore(more === 'due' ? '' : 'due')}>Change due time</button>
         <button className="linkish" onClick={() => setMore('cancel')}>Cancel task</button>
+        {isAdmin && <button className="linkish" style={{ color: 'var(--red)' }} onClick={() => setMore('delete')}>Delete task</button>}
       </div>
       {more === 'due' && <ChangeDueForm task={t} onClose={() => setMore('')} />}
       {more === 'cancel' && <CancelTaskModal task={t} onClose={() => setMore('')} />}
+      {more === 'delete' && <DeleteTasksModal ticked={[{ ref: { type: t.type, id: t.id }, label: `${t.person}: ${taskTitle(t)}` }]}
+        onClose={() => setMore('')} onDone={() => undefined} />}
     </div>
   );
 }
 
+type Why = 'none' | 'reason' | 'attempts' | 'needs' | 'no-shepherd';
+const WHY: Record<Why, [string, string]> = {
+  none: ['red', 'No reason given'], reason: ['blue', 'Reason given'], attempts: ['amber', 'Could not reach'],
+  needs: ['amber', 'Needs you'], 'no-shepherd': ['gray', 'No shepherd'],
+};
+function whyOf(t: TaskRow): Why {
+  if (t.reason) return 'reason';
+  if (t.escalation === 'needs-coordinator') return 'needs';
+  if (t.escalation === 'attempts') return 'attempts';
+  if (t.escalation === 'no-shepherd') return 'no-shepherd';
+  return 'none';
+}
+const key = (t: { type: string; id: number }) => `${t.type}-${t.id}`;
+const short = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Bahrain' }) : '';
+
+/** The Review list as rows with filters and tick boxes (13 November 2026,
+ *  demo 1). Open on a row shows the usual choices for that one task. */
+function ReviewList({ rows, isAdmin }: { rows: TaskRow[]; isAdmin: boolean }) {
+  const [q, setQ] = useState('');
+  const [shep, setShep] = useState('');
+  const [why, setWhy] = useState('');
+  const [kind, setKind] = useState('');
+  const [showF, setShowF] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<string | null>(null);
+  const shepherds = useMemo(() => [...new Set(rows.map((r) => r.shepherd).filter(Boolean))].sort(), [rows]);
+  const shown = rows.filter((t) => (!q || t.person.toLowerCase().includes(q.trim().toLowerCase()))
+    && (!shep || (shep === '-' ? !t.shepherd : t.shepherd === shep)) && (!why || whyOf(t) === why) && (!kind || t.type === kind));
+  const live = new Set(rows.map(key));
+  const ticked: Ticked[] = rows.filter((t) => sel.has(key(t)) && live.has(key(t)))
+    .map((t) => ({ ref: { type: t.type, id: t.id }, label: `${t.person}: ${taskTitle(t)}`, hasReason: !!t.reason }));
+  const allOn = shown.length > 0 && shown.every((t) => sel.has(key(t)));
+  const toggle = (k: string) => setSel((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const toggleAll = () => setSel((s) => { const n = new Set(s); shown.forEach((t) => (allOn ? n.delete(key(t)) : n.add(key(t)))); return n; });
+  const filtered = !!(q || shep || why || kind);
+  return (
+    <div className={ticked.length ? 'rv-has-bar' : ''}>
+      <div className={`rv-filters${showF ? ' open' : ''}`}>
+        <input type="search" placeholder="Search by name" aria-label="Search by name" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn sm outline rv-fbtn" onClick={() => setShowF(!showF)} aria-expanded={showF}>Filters{[shep, why, kind].filter(Boolean).length ? ` (${[shep, why, kind].filter(Boolean).length})` : ''}</button>
+        <select className="selectbox" aria-label="Shepherd" value={shep} onChange={(e) => setShep(e.target.value)}>
+          <option value="">All shepherds</option>{shepherds.map((s) => <option key={s} value={s}>{s}</option>)}<option value="-">No shepherd</option>
+        </select>
+        <select className="selectbox" aria-label="Why it is on the list" value={why} onChange={(e) => setWhy(e.target.value)}>
+          <option value="">All reasons on the list</option>
+          {(Object.keys(WHY) as Why[]).map((w) => <option key={w} value={w}>{WHY[w][1]}</option>)}
+        </select>
+        <select className="selectbox" aria-label="Members or newcomers" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="">Members and newcomers</option><option value="member">Members only</option><option value="newcomer">Newcomers only</option>
+        </select>
+        <span className="rv-count">{filtered ? `${shown.length} of ${rows.length}` : rows.length} on the list<HelpMark topic="faReviewList" /></span>
+      </div>
+      <BulkBar ticked={ticked} actions={['hand-on', 'take', 'accept', 'cancel', 'delete']} isAdmin={isAdmin} onClear={() => setSel(new Set())} />
+      <div className="rv-list">
+        <div className="rv-head"><input type="checkbox" className="bk-tick" aria-label="Select all shown" checked={allOn} onChange={toggleAll} />
+          <div>Person</div><div>Task</div><div>Shepherd</div><div>On the list for</div><div>Decide by</div><div /></div>
+        {!shown.length && <div className="rv-empty">{filtered ? 'Nothing matches these filters.' : 'Nothing on the Review list. Every late task has been decided.'}</div>}
+        {shown.map((t) => {
+          const k = key(t); const [c, w] = WHY[whyOf(t)];
+          return (
+            <div key={k} className={`rv-row${sel.has(k) ? ' sel' : ''}`}>
+              <input type="checkbox" className="bk-tick" aria-label={`Select ${t.person}`} checked={sel.has(k)} onChange={() => toggle(k)} />
+              <div className="rv-name"><Link to={t.type === 'member' ? `/members/${t.person_id}` : `/newcomers/${t.person_id}`}>{t.person}</Link>
+                <span className="rv-kind">{t.type === 'member' ? 'Member' : 'Newcomer'}</span></div>
+              <div>{taskTitle(t)}</div>
+              <div><span className="rv-lbl muted">Shepherd: </span>{t.escalation === 'no-shepherd' || !t.shepherd ? 'None' : t.shepherd}
+                {t.shepherd_late_this_quarter ? <span className="rv-sub">{t.shepherd_late_this_quarter} late this quarter</span> : null}</div>
+              <div><span className={`badge ${c}`}>{w}</span></div>
+              <div style={{ fontSize: '.82rem' }}><span className="rv-lbl muted">Decide by </span>{short(t.decide_by)}</div>
+              <div><button className="rv-open" onClick={() => setOpen(open === k ? null : k)} aria-expanded={open === k}>{open === k ? 'Close' : 'Open'}</button></div>
+              {open === k && <div className="rv-detail"><ReviewItem t={t} compact isAdmin={isAdmin} /></div>}
+            </div>
+          );
+        })}
+      </div>
+      {rows.length > 0 && <p className="muted" style={{ fontSize: '.78rem', marginTop: 8 }}>A decision not made by its date goes to the administrators with an alert.</p>}
+    </div>
+  );
+}
+
+/** Follow up again or mark as left for several people at once. */
+function LapsedBulk({ people, onClear }: { people: LapsedRow[]; onClear: () => void }) {
+  const many = useLapsedMany();
+  const [choice, setChoice] = useState<'' | 'again' | 'left'>('');
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const n = people.length;
+  async function go() {
+    if (!choice) return;
+    setErr('');
+    try {
+      const r = await many.mutateAsync({ items: people.map((p) => ({ kind: p.kind, id: p.id })), choice, note });
+      setMsg(bulkSummary(r)); setChoice(''); setNote(''); onClear();
+    } catch (e) { setErr(refusal(e, 'Nothing was changed. Try again.')); }
+  }
+  if (!n) return msg ? <p className="fr-done bk-msg" role="status">{msg} <button className="linkish" onClick={() => setMsg('')}>Close</button></p> : null;
+  return (
+    <>
+      <div className="bk-bar" role="region" aria-label="Actions for the ticked people">
+        <b>{n} selected</b>
+        <button className="btn sm bk-act" onClick={() => setChoice('again')}>Follow up again</button>
+        <button className="btn sm bk-act" onClick={() => setChoice('left')}>Mark as left</button>
+        <select className="selectbox bk-choose" aria-label="Choose action" value="" onChange={(e) => setChoice(e.target.value as 'again' | 'left')}>
+          <option value="">Choose action</option><option value="again">Follow up again</option><option value="left">Mark as left</option>
+        </select>
+        <button className="linkish bk-clear" onClick={onClear}>Clear selection</button>
+        <span className="bk-note">Mark as left sets Left the church for members and Not Interested for newcomers. One note covers them all.</span>
+      </div>
+      {choice && (
+        <Modal label={choice === 'again' ? 'Follow up again' : 'Mark as left'} onClose={() => setChoice('')}>
+          <h3 style={{ margin: '0 0 6px' }}>{choice === 'again' ? `Follow up again for ${n} ${n === 1 ? 'person' : 'people'}?` : `Mark ${n} ${n === 1 ? 'person' : 'people'} as left?`}</h3>
+          <p className="muted" style={{ fontSize: '.84rem', margin: '0 0 10px' }}>
+            {choice === 'again' ? 'Their next missed service makes a task for their shepherd again. Misses before today no longer count.'
+              : 'Members become Left the church and newcomers Not Interested, and their open tasks close. Each can be changed back on their record.'}</p>
+          <div className="field"><label htmlFor="lp-note">Note (optional)</label><input id="lp-note" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          {err && <p className="form-error" role="alert">{err}</p>}
+          <div className="form-actions-row">
+            <button className="btn sm" onClick={go} disabled={many.isPending}>Confirm</button>
+            <button className="btn sm ghost" onClick={() => setChoice('')}>Cancel</button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 /** Someone Lapsed (13 November 2026): follow up again, or mark as left. */
-function LapsedItem({ p }: { p: LapsedRow }) {
+function LapsedItem({ p, ticked, onTick }: { p: LapsedRow; ticked: boolean; onTick: () => void }) {
   const decide = useLapsedDecide();
   const [choice, setChoice] = useState<'' | 'again' | 'left'>('');
   const [note, setNote] = useState('');
@@ -117,8 +249,9 @@ function LapsedItem({ p }: { p: LapsedRow }) {
     catch (e) { setErr(refusal(e, 'The decision could not be saved.')); }
   }
   return (
-    <div className="card fu-card fa-person">
-      <div className="fa-person-head"><Link to={p.link} className="fa-name">{p.name}</Link><span className="badge gray">{p.kind === 'member' ? 'Member' : 'Newcomer'}</span></div>
+    <div className={`card fu-card fa-person${ticked ? ' bk-on' : ''}`}>
+      <div className="fa-person-head"><input type="checkbox" className="bk-tick" aria-label={`Select ${p.name}`} checked={ticked} onChange={onTick} />
+        <Link to={p.link} className="fa-name">{p.name}</Link><span className="badge gray">{p.kind === 'member' ? 'Member' : 'Newcomer'}</span></div>
       <div style={{ fontSize: '.86rem', margin: '4px 0' }}>Lapsed since {dayText(p.since)}, after missing {p.meeting} {p.run > 0 ? `${p.run} times` : 'several times'} in a row</div>
       <div className="muted" style={{ fontSize: '.8rem' }}>Shepherd: {p.shepherd || 'none'}{p.location ? `. ${p.location}` : ''}</div>
       <div className="fa-choices">
@@ -175,7 +308,9 @@ function ShepherdRows({ id, location }: { id: number; location: string | null })
 export function FollowUpReviewPage() {
   const { data: access } = useFollowUpAccess();
   const { data: locations } = useLocations();
-  const [tab, setTab] = useState<'overview' | 'review' | 'lapsed'>('review');
+  // The section comes from the Follow-up Review menu (20 November 2026).
+  const [params] = useSearchParams();
+  const tab = ((['overview', 'review', 'lapsed', 'weekly'] as const).find((t) => t === params.get('tab')) ?? 'review');
   const [location, setLocation] = useState<string>('');
   const months = monthsBack(12);
   const [month, setMonth] = useState(months[0].v);
@@ -184,6 +319,9 @@ export function FollowUpReviewPage() {
   const { data: ov, error: ovErr } = useReviewOverview(loc, month);
   const { data: review, isLoading } = useReviewList(loc);
   const { data: lapsed, isLoading: lapsedLoading } = useLapsed(loc);
+  const [lapsedSel, setLapsedSel] = useState<Set<string>>(new Set());
+  const lapsedTicked = (lapsed ?? []).filter((p) => lapsedSel.has(`${p.kind}-${p.id}`));
+  const lapsedAll = (lapsed ?? []).length > 0 && (lapsed ?? []).every((p) => lapsedSel.has(`${p.kind}-${p.id}`));
 
   if (access && !access.can_review) {
     return <div className="card"><div className="empty">The Follow-up Review page is for Follow-up Coordinators and administrators. Ask an administrator to tick Follow-up Coordinator on your account in Admin, Users.</div></div>;
@@ -193,10 +331,9 @@ export function FollowUpReviewPage() {
   return (
     <>
       <div className="toolbar">
-        <div className="tabs">
-          <button className={`tab${tab === 'overview' ? ' active' : ''}`} onClick={() => setTab('overview')}>Overview</button>
-          <button className={`tab${tab === 'review' ? ' active' : ''}`} onClick={() => setTab('review')}>Review list{review ? ` (${review.length})` : ''}</button>
-          <button className={`tab${tab === 'lapsed' ? ' active' : ''}`} onClick={() => setTab('lapsed')}>Lapsed{lapsed ? ` (${lapsed.length})` : ''}</button>
+        <div className="muted" style={{ fontSize: '.86rem', fontWeight: 600 }}>
+          {tab === 'review' && review && `${review.length} on the Review list`}
+          {tab === 'lapsed' && lapsed && `${lapsed.length} Lapsed`}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {access && !access.coverage ? (
@@ -213,11 +350,11 @@ export function FollowUpReviewPage() {
         </div>
       </div>
 
+      {tab === 'weekly' && <WeeklyReview location={loc} />}
+
       {tab === 'review' && <>
         {isLoading && <div className="card"><Skeleton shape="list" /></div>}
-        {review && review.length === 0 && <div className="card"><div className="empty">Nothing on the Review list. Every late task has been decided.</div></div>}
-        {(review ?? []).map((t) => <ReviewItem key={`${t.type}-${t.id}`} t={t} />)}
-        {review && review.length > 0 && <p className="muted" style={{ fontSize: '.78rem' }}>A decision not made by its date goes to the administrators with an alert.<HelpMark topic="faReviewList" /></p>}
+        {review && <ReviewList rows={review} isAdmin={!!access?.is_administrator} />}
       </>}
 
       {tab === 'lapsed' && <>
@@ -226,7 +363,15 @@ export function FollowUpReviewPage() {
         </p>
         {lapsedLoading && <div className="card"><Skeleton shape="list" /></div>}
         {lapsed && lapsed.length === 0 && <div className="card"><div className="empty">Nobody is Lapsed.</div></div>}
-        {(lapsed ?? []).map((p) => <LapsedItem key={`${p.kind}-${p.id}`} p={p} />)}
+        {lapsed && lapsed.length > 0 && (
+          <label className="bk-selall"><input type="checkbox" className="bk-tick" checked={lapsedAll}
+            onChange={() => setLapsedSel(lapsedAll ? new Set() : new Set(lapsed.map((p) => `${p.kind}-${p.id}`)))} />Select all</label>
+        )}
+        <LapsedBulk people={lapsedTicked} onClear={() => setLapsedSel(new Set())} />
+        <div className={lapsedTicked.length ? 'rv-has-bar' : ''}>
+          {(lapsed ?? []).map((p) => <LapsedItem key={`${p.kind}-${p.id}`} p={p} ticked={lapsedSel.has(`${p.kind}-${p.id}`)}
+            onTick={() => setLapsedSel((s) => { const n = new Set(s); const k = `${p.kind}-${p.id}`; if (n.has(k)) n.delete(k); else n.add(k); return n; })} />)}
+        </div>
       </>}
 
       {tab === 'overview' && <>

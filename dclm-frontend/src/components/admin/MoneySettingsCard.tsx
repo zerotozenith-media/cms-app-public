@@ -39,7 +39,7 @@ export function MoneySettingsCard() {
       <div className="toolbar" style={{ flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h3 style={{ flex: 'none' }}>Money</h3>
-          <p className="muted" style={{ fontSize: '.82rem', margin: 0 }}>How the money is kept, for the Month-end balance in Giving &amp; Finance.</p>
+          <p className="muted" style={{ fontSize: '.82rem', margin: 0 }}>How the money is kept, for the Month-end balance in Finance.</p>
         </div>
         {(locations ?? []).length > 1 && (
           <select className="selectbox" aria-label="Location" value={chosen} onChange={(e) => setLoc(e.target.value)}>

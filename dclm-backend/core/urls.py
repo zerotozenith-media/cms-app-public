@@ -23,7 +23,9 @@ urlpatterns = urlpatterns + [path("tasks/run/", run_scheduled_task, name="run-sc
 from .help_views import HelpContactsView, HelpImageView, ManualView  # noqa: E402
 from .followup_views import (AccessView, EligibleView, ReasonsView, MyFollowUpView, ReviewDecideView, ReviewListView,  # noqa: E402
                              ReviewOverviewView, ShepherdPeopleView, LapsedListView, LapsedDecideView,
-                             CleanupView)
+                             CleanupView, BulkTasksView, BulkEligibleView, LapsedManyView,
+                             WeeklyOverviewView, WeeklyShepherdView, WeeklyOutcomeView, WeeklyMineView,
+                             WeeklyExcelView)
 
 urlpatterns = urlpatterns + [
     path("followup/access/", AccessView.as_view(), name="followup-access"),
@@ -38,6 +40,14 @@ urlpatterns = urlpatterns + [
     path("followup/review/shepherd/<int:pk>/", ShepherdPeopleView.as_view(), name="followup-review-shepherd"),
     path("followup/review/eligible/", EligibleView.as_view(), name="followup-review-eligible"),
     path("followup/lapsed/", LapsedListView.as_view(), name="followup-lapsed"),
+    path("followup/weekly/", WeeklyOverviewView.as_view(), name="followup-weekly"),
+    path("followup/weekly/mine/", WeeklyMineView.as_view(), name="followup-weekly-mine"),
+    path("followup/weekly/excel/", WeeklyExcelView.as_view(), name="followup-weekly-excel"),
+    path("followup/weekly/<int:pk>/", WeeklyShepherdView.as_view(), name="followup-weekly-shepherd"),
+    path("followup/weekly/<int:pk>/outcome/", WeeklyOutcomeView.as_view(), name="followup-weekly-outcome"),
     path("followup/lapsed/decide/", LapsedDecideView.as_view(), name="followup-lapsed-decide"),
     path("followup/cleanup/", CleanupView.as_view(), name="followup-cleanup"),
+    path("followup/tasks/bulk/", BulkTasksView.as_view(), name="followup-tasks-bulk"),
+    path("followup/tasks/eligible/", BulkEligibleView.as_view(), name="followup-tasks-eligible"),
+    path("followup/lapsed/decide-many/", LapsedManyView.as_view(), name="followup-lapsed-decide-many"),
 ]

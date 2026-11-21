@@ -14,6 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const OPENS = [['this_month', 'This month'], ['this_quarter', 'Quarter'], ['this_year', 'Year to date'], ['last_year', 'Last year']];
 const TWO = [['required', 'Required'], ['choose', 'Person chooses'], ['off', 'Off']];
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export function SettingsTab() {
   const { data } = useAppSettings();
@@ -26,7 +27,8 @@ export function SettingsTab() {
   if (!data || !draft) return <div className="card"><Skeleton shape="rows" rows={8} /></div>;
   const locked = !!user?.location;
   const set = <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => { setDraft({ ...draft, [k]: v }); setDone(''); };
-  const keys: (keyof AppSettings)[] = ['finance_year_end_month', 'records_start', 'receipt_flag_over', 'dashboard_opens_on', 'two_step_remember_days'];
+  const keys: (keyof AppSettings)[] = ['finance_year_end_month', 'records_start', 'receipt_flag_over', 'dashboard_opens_on', 'two_step_remember_days',
+    'weekly_review_day', 'weekly_review_shepherds_see'];
   const changed = keys.filter((k) => String(draft[k]) !== String(data[k]));
   const roleChanges = Object.fromEntries(draft.two_step_roles
     .filter((r) => r.two_step !== data.two_step_roles.find((x) => x.id === r.id)?.two_step).map((r) => [String(r.id), r.two_step]));
@@ -89,6 +91,19 @@ export function SettingsTab() {
           value={draft.dashboard_opens_on} onChange={(e) => set('dashboard_opens_on', e.target.value as AppSettings['dashboard_opens_on'])}>
           {OPENS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>, 'dashboard_opens_on', 'The period shown first. Anyone can then choose another on the dashboard.')}
+      </div>
+
+      <div className="card fr-card">
+        <h3>Weekly Review</h3>
+        <p className="muted fr-sub">For the House Caring Fellowship meeting, in Follow-up Review, Weekly Review. Led by Follow-up Coordinators and administrators.</p>
+        {row('Meeting day', 'setWeeklyDay', <select className="selectbox" aria-label="Meeting day" disabled={locked}
+          value={draft.weekly_review_day} onChange={(e) => set('weekly_review_day', Number(e.target.value))}>
+          {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+        </select>, 'weekly_review_day', `The week shown runs up to this day: ${WEEKDAYS[(draft.weekly_review_day + 1) % 7]} to ${WEEKDAYS[draft.weekly_review_day]}.`)}
+        {row('Shepherds see what was agreed', 'setWeeklySee', <select className="selectbox" aria-label="Shepherds see what was agreed" disabled={locked}
+          value={draft.weekly_review_shepherds_see} onChange={(e) => set('weekly_review_shepherds_see', e.target.value as 'yes' | 'no')}>
+          <option value="yes">Yes</option><option value="no">No</option>
+        </select>, 'weekly_review_shepherds_see', 'Shown on their My follow-up page with their own week.')}
       </div>
 
       <div className="card fr-card">

@@ -1,6 +1,7 @@
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
-import { NAV_ITEMS } from '../../lib/nav';
+import { NAV_ITEMS, type NavItem } from '../../lib/nav';
 import { useAuth } from '../../context/AuthContext';
 import { useFollowUpAccess } from '../../api/accountability';
 import logoBadge from '../../assets/logo-badge.png';
@@ -44,7 +45,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
         <nav className="side-nav">
-          {visibleItems.map((item) => (
+          {visibleItems.map((item) => item.children ? <NavGroup key={item.key} item={item} onClose={onClose} /> : (
             <NavLink
               key={item.key}
               to={item.path}
@@ -60,5 +61,44 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         <div className="side-foot">DCLM Bahrain · version 11</div>
       </aside>
     </>
+  );
+}
+
+const Chevron = () => (
+  <svg className="nav-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+);
+
+/**
+ * A menu heading with its sections under it (20 November 2026): Finance,
+ * Admin and Follow-up Review. The arrow points right when closed and down
+ * when open, and a faint line joins the sections to their heading. The
+ * group on the current page opens by itself.
+ */
+function NavGroup({ item, onClose }: { item: NavItem; onClose: () => void }) {
+  const loc = useLocation();
+  const here = loc.pathname === item.path;
+  const tab = new URLSearchParams(loc.search).get('tab');
+  const current = here ? (item.children!.find((c) => c.key === tab) ?? item.children![0]).key : '';
+  const [open, setOpen] = useState(here);
+  useEffect(() => { if (here) setOpen(true); }, [here]);
+  const id = `nav-${item.key}`;
+  return (
+    <div className={`nav-group${open ? ' open' : ''}`}>
+      <button type="button" className={`nav-item nav-group-btn${here ? ' here' : ''}`} aria-expanded={open} aria-controls={id}
+        onClick={() => setOpen((o) => !o)}>
+        <Icon name={item.icon} size={18} />
+        {item.label}
+        <Chevron />
+      </button>
+      {open && (
+        <div className="nav-sub" id={id}>
+          {item.children!.map((c, i) => (
+            <Link key={c.key} to={i === 0 ? item.path : `${item.path}?tab=${c.key}`} onClick={onClose}
+              className={c.key === current ? 'active' : ''} aria-current={c.key === current ? 'page' : undefined}>{c.label}</Link>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

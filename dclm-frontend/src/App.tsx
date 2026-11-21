@@ -86,7 +86,7 @@ export default function App() {
       <Route path="/enquiries/new" element={page('Online Enquiries', 'newcomers', <AddEnquiryPage />)} />
       <Route path="/enquiries/outreach" element={page('Outreach', 'outreach', <OutreachPage />)} />
       <Route path="/enquiries/:id" element={page('Online Enquiries', 'newcomers', <EnquiryProfilePage />)} />
-      <Route path="/finance" element={page('Giving & Finance', 'finance', <FinancePage />)} />
+      <Route path="/finance" element={page('Finance', 'finance', <FinancePage />)} />
       <Route path="/goals" element={page('Goals', 'goals', <GoalsPage />)} />
       <Route path="/reports" element={page('Reports', 'reports', <ReportsPage />)} />
       <Route path="/admin" element={page('Admin', 'admin', <AdminPage />)} />

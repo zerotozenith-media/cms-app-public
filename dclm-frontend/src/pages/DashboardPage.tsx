@@ -7,7 +7,7 @@ import { HelpMark } from '../components/ui/HelpMark';
 import { useOutstanding } from '../api/notifications';
 import { useViewingLocation } from '../api/viewing';
 import { exportTable, useDashboard, type Dashboard, type PeriodChoice, type PeriodKey } from '../api/dashboard2';
-import { AttendanceLine, BarRows, C, CountBars, Donut, Legend, MoneyBars, bhd, monLong, whole } from '../components/charts/DashCharts';
+import { AttendanceLine, BarRows, C, CountBars, Donut, Legend, MoneyBars, STAGE_COLOURS, bhd, monLong, whole } from '../components/charts/DashCharts';
 
 /**
  * The dashboard (redesign approved 10 November 2026, the same design as
@@ -47,8 +47,8 @@ const ACTIONS: Record<string, [string, string]> = {
   add_member: ['Add member', '/members/new'],
   add_newcomer: ['Add newcomer', '/newcomers/manual'],
   add_testimony: ['Add testimony', '/reports?tab=testimonies'],
-  record_giving: ['Record giving', '/finance'],
-  add_expense: ['Add expense', '/finance'],
+  record_giving: ['Record giving', '/finance?tab=income'],
+  add_expense: ['Add expense', '/finance?tab=expenses'],
   month_end: ['Month-end', '/finance?tab=monthend'],
 };
 
@@ -111,8 +111,8 @@ function cardsFor(d: Dashboard): Kpi[] {
     sub2: `Of ${c.membership.pipeline} ${d.kind === 'worker' ? 'of your newcomers' : 'newcomers being followed up'}`,
     tip: 'dashMembership', to: '/newcomers',
   };
-  const giving = c.giving && { label: 'Giving', value: `BHD ${bhd(c.giving.value)}`, sub: <Change now={Number(c.giving.value)} before={c.giving.before === null ? null : Number(c.giving.before)} compare={d.compare} />, to: '/finance' };
-  const expenses = c.expenses && { label: 'Expenses', value: `BHD ${bhd(c.expenses.value)}`, sub: <Change now={Number(c.expenses.value)} before={c.expenses.before === null ? null : Number(c.expenses.before)} compare={d.compare} rising="bad" />, to: '/finance' };
+  const giving = c.giving && { label: 'Giving', value: `BHD ${bhd(c.giving.value)}`, sub: <Change now={Number(c.giving.value)} before={c.giving.before === null ? null : Number(c.giving.before)} compare={d.compare} />, to: '/finance?tab=income' };
+  const expenses = c.expenses && { label: 'Expenses', value: `BHD ${bhd(c.expenses.value)}`, sub: <Change now={Number(c.expenses.value)} before={c.expenses.before === null ? null : Number(c.expenses.before)} compare={d.compare} rising="bad" />, to: '/finance?tab=expenses' };
   const net = c.net && { label: 'Net', value: `${Number(c.net.value) < 0 ? '-' : ''}BHD ${bhd(Math.abs(Number(c.net.value)))}`, sub: 'Giving less expenses', tip: 'dashNet' };
   if (d.kind === 'worker') {
     if (c.my_tasks) out.push({ label: 'My follow-ups due', value: whole(c.my_tasks.due), to: '/follow-up',
@@ -187,7 +187,7 @@ function MoneyCard({ d }: { d: Dashboard }) {
   const first = rows[0]?.month, last = rows[rows.length - 1]?.month;
   const span = first === last ? monLong(first) : `${monLong(first).split(' ')[0]}${first.slice(0, 4) !== last.slice(0, 4) ? ` ${first.slice(0, 4)}` : ''} to ${monLong(last)}`;
   return (
-    <Card title="Giving and expenses, by month" className="dv-hero"
+    <Card title={<>Giving and expenses, by month<HelpMark topic="dashAverage" /></>} className="dv-hero"
       sub={`${span}, in BHD.${rows[rows.length - 1]?.so_far ? ` ${monLong(last).split(' ')[0]} so far.` : ''}${first <= d.records_start ? ` Records start in ${monLong(d.records_start)}.` : ''}`}
       action={any && <button type="button" className="btn sm ghost" onClick={() => setTable(!table)}>{table ? 'Chart view' : 'Table view'}</button>}>
       {!any ? <div className="empty">Nothing recorded for these months yet.</div> : table ? (
@@ -202,9 +202,41 @@ function MoneyCard({ d }: { d: Dashboard }) {
         </div>
       ) : <>
         <MoneyBars rows={rows} />
-        <Legend items={[{ label: 'Giving', color: C.blue }, { label: 'Expenses', color: C.orange }, ...(ly ? [{ label: 'Giving a year earlier', kind: 'tick' as const }] : [])]} />
+        <Legend items={[{ label: 'Giving', color: C.blue }, { label: 'Expenses', color: C.orange },
+          ...(rows.some((r) => !r.so_far) ? [{ label: 'Average giving, complete months', kind: 'dash' as const }] : []),
+          ...(ly ? [{ label: 'Giving a year earlier', kind: 'tick' as const }] : [])]} />
+        <MoneySummary rows={rows} />
       </>}
     </Card>
+  );
+}
+
+/**
+ * Under the money chart (14 November 2026): the totals for the months
+ * shown, the best complete month, and the latest complete month against
+ * the one before. The month still running is left out of best and change,
+ * because it is only part of a month.
+ */
+function MoneySummary({ rows }: { rows: { month: string; giving: string; expenses: string; so_far: boolean }[] }) {
+  const g = rows.reduce((a, r) => a + Number(r.giving), 0);
+  const x = rows.reduce((a, r) => a + Number(r.expenses), 0);
+  const full = rows.filter((r) => !r.so_far);
+  const best = full.length ? full.reduce((a, r) => (Number(r.giving) > Number(a.giving) ? r : a)) : null;
+  const [before, latest] = full.slice(-2);
+  const change = before && latest && Number(before.giving) > 0
+    ? Math.round(((Number(latest.giving) - Number(before.giving)) / Number(before.giving)) * 100) : null;
+  const name = (m: string) => monLong(m).split(' ')[0];
+  return (
+    <div className="dv-stats dv-sum">
+      <span><b>{bhd(g)}</b>giving in these months</span>
+      <span><b>{bhd(x)}</b>expenses in these months</span>
+      <span><b className={g - x < 0 ? 'neg' : undefined}>{bhd(g - x)}</b>net, giving less expenses</span>
+      {best && Number(best.giving) > 0 && <span><b>{name(best.month)}</b>best month for giving, BHD {bhd(best.giving)}</span>}
+      {change !== null && (
+        <span><b className={change < 0 ? 'neg' : change > 0 ? 'pos' : undefined}>{change > 0 ? '▲ ' : change < 0 ? '▼ ' : ''}{Math.abs(change)}%</b>
+          {name(latest.month)} giving against {name(before.month)}</span>
+      )}
+    </div>
   );
 }
 
@@ -243,7 +275,7 @@ function CategoriesCard({ d }: { d: Dashboard }) {
     <Card title="Top expense categories" sub={`In BHD, ${d.period.span}`}>
       {!c.top.length ? <div className="empty">No expenses recorded for this period yet.</div> : <>
         <BarRows rows={c.top.map((r) => ({ label: r.category, value: r.amount, max, figure: bhd(r.amount), color: C.orange }))} />
-        {c.more > 0 && <div className="dv-foot">and {c.more} more {c.more === 1 ? 'category' : 'categories'} in Giving & Finance</div>}
+        {c.more > 0 && <div className="dv-foot">and {c.more} more {c.more === 1 ? 'category' : 'categories'} in Finance, Expenses</div>}
       </>}
     </Card>
   );
@@ -264,7 +296,12 @@ function AttendanceCard({ d, meeting, setMeeting }: { d: Dashboard; meeting: str
 }
 
 function NewcomersCard({ d }: { d: Dashboard }) {
-  const rows = (d.charts.newcomers_by_month ?? []).map((r) => ({ month: r.month, n: r.newcomers }));
+  const split = (d.charts.newcomers_by_month ?? []).some((r) => r.following !== undefined);
+  const rows = (d.charts.newcomers_by_month ?? []).map((r) => ({
+    month: r.month, n: r.newcomers,
+    parts: split ? [r.following ?? 0, r.member ?? 0, r.not_interested ?? 0] : undefined,
+  }));
+  const names = ['Being followed up', 'Became a member', 'Not interested'];
   const mine = d.kind === 'worker';
   const stats: [ReactNode, string][] = [[whole(rows.reduce((a, r) => a + r.n, 0)), `newcomers in these months${d.scope ? ` at ${d.scope.name}` : ''}`]];
   if (mine && d.cards.my_tasks) {
@@ -273,8 +310,13 @@ function NewcomersCard({ d }: { d: Dashboard }) {
     stats.push([whole(d.newcomer_stats.pipeline), 'being followed up'], [whole(d.newcomer_stats.follow_ups_due), 'follow-ups due']);
   }
   return (
-    <Card title="Newcomers and follow-ups" sub="First-time visitors, by the month they first came">
-      {rows.some((r) => r.n > 0) ? <CountBars rows={rows} label="Newcomers by month" /> : <div className="empty">No newcomers recorded in these months.</div>}
+    <Card title={<>Newcomers and follow-ups{split && <HelpMark topic="dashNewcomerStages" />}</>} sub="First-time visitors, by the month they first came">
+      {rows.some((r) => r.n > 0) ? <>
+        <CountBars rows={rows} label="Newcomers by month" partNames={split ? names.map((n) => n.toLowerCase()) : undefined} />
+        {split && (
+          <div className="dv-legend-gap"><Legend items={names.map((label, k) => ({ label, color: STAGE_COLOURS[k] }))} /></div>
+        )}
+      </> : <div className="empty">No newcomers recorded in these months.</div>}
       <div className="dv-stats">{stats.map(([v, k]) => <span key={k}><b>{v}</b>{k}</span>)}</div>
     </Card>
   );

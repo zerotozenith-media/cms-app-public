@@ -347,10 +347,11 @@ GENERIC_REGISTRATION_ERROR = {"detail": "We couldn't process your submission. Pl
 
 
 def _get_client_ip(request):
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "0.0.0.0")
+    """The visitor's internet address, read the same way as sign-in
+    (20 November 2026). Azure passes "ip:port", which the database
+    refuses, so every QR submission failed until the port was stripped."""
+    from accounts.views import get_client_ip
+    return get_client_ip(request)
 
 
 def _blocked(ip, device, now=None):

@@ -1,6 +1,7 @@
 import { TopProgress } from './TopProgress';
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { NAV_ITEMS, childLabel } from '../../lib/nav';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { clearViewingLocation } from '../../api/viewing';
@@ -15,6 +16,10 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const loc = useLocation();
+  // The section in the title, for example Finance · Expenses.
+  const group = NAV_ITEMS.find((i) => i.children && i.path === loc.pathname);
+  const title = group ? `${pageTitle} · ${childLabel(group, new URLSearchParams(loc.search).get('tab'))}` : pageTitle;
 
   async function handleLogout() {
     clearViewingLocation();
@@ -29,7 +34,7 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="main">
         <Topbar
-          pageTitle={pageTitle}
+          pageTitle={title}
           onMenuClick={() => setSidebarOpen(true)}
           onLogout={handleLogout}
         />

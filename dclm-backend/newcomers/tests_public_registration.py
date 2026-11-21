@@ -220,3 +220,26 @@ class BulkAssignNewcomersTests(APITestCase):
         self.assertEqual(r.status_code, 200, r.data)
         a.refresh_from_db()
         self.assertEqual(a.assigned_to, henry)
+
+
+class AzureAddressTestCase(APITestCase):
+    """20 November 2026: Azure passes the visitor's address as "ip:port".
+    The QR form must save it without the port, as sign-in does, or the
+    database refuses it and every submission fails."""
+    setUp = PublicRegistrationTestCase.setUp
+    valid_payload = PublicRegistrationTestCase.valid_payload
+
+    def post_from(self, forwarded, device):
+        return self.client.post("/api/public/newcomer-registration/",
+                                self.valid_payload(device_id=device), format="json",
+                                HTTP_X_FORWARDED_FOR=forwarded)
+
+    def test_ipv4_with_port_is_saved_without_it(self):
+        r = self.post_from("203.0.113.5:54321, 10.0.0.1", "phone-a")
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(PublicRegistrationAttempt.objects.get(device_id="phone-a").ip_address, "203.0.113.5")
+
+    def test_ipv6_is_left_alone(self):
+        r = self.post_from("2001:db8::1", "phone-b")
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(PublicRegistrationAttempt.objects.get(device_id="phone-b").ip_address, "2001:db8::1")

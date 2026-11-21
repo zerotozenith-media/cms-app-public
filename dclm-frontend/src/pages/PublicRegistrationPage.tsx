@@ -46,10 +46,27 @@ export function PublicRegistrationPage() {
       });
       setSubmitted(true);
     } catch (err: any) {
+      // Say what to fix when the server names a box (20 November 2026), so
+      // a visitor can correct it rather than being sent to the welcome desk.
+      const data = err?.response?.data ?? {};
+      const fix: [string, string][] = [
+        ['name', 'Please enter your name.'],
+        ['email', 'Please check the email address, for example name@gmail.com.'],
+        ['phone', 'Please check the phone number. It can be up to 30 characters.'],
+        ['address', 'Please shorten the address.'],
+        ['city_governorate', 'Please shorten the city or governorate.'],
+        ['invited_by_name', 'Please shorten the name of who invited you.'],
+        ['meeting_attended', 'Please choose the meeting again.'],
+        ['gender', 'Please choose Male or Female again.'],
+        ['age_group', 'Please choose the age group again.'],
+      ];
+      const named = fix.find(([k]) => k in data);
       if (err?.response?.status === 429) {
         setError('This phone has already sent 5 forms today. Please see a leader at the welcome desk, who can add you.');
-      } else if (err?.response?.data?.name) {
-        setError('Please enter your name.');
+      } else if (named) {
+        setError(named[1]);
+      } else if (!err?.response) {
+        setError('The form could not reach the church system. Check your internet connection and press Submit again.');
       } else {
         setError("We couldn't process your submission. Please see a leader at the welcome desk.");
       }
@@ -89,7 +106,7 @@ export function PublicRegistrationPage() {
               value={website} onChange={(e) => setWebsite(e.target.value)} />
           </div>
 
-          {error && <p style={{ color: 'var(--red)', fontSize: '.85rem', margin: '4px 0 14px' }}>{error}</p>}
+          {error && <p role="alert" style={{ color: 'var(--red)', fontSize: '.85rem', margin: '4px 0 14px' }}>{error}</p>}
 
           <Button type="submit" disabled={submitting} style={{ width: '100%', justifyContent: 'center' }}>
             {submitting ? 'Submitting…' : 'Submit'}
